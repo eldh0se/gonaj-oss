@@ -479,3 +479,73 @@ describe("App map page", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("About page", () => {
+  it("navigates from the header About link to the explainer", async () => {
+    stubFetch();
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
+    );
+    fireEvent.click(await screen.findByRole("link", { name: /about/i }));
+    expect(
+      await screen.findByRole("heading", { name: /about gonaj/i })
+    ).toBeTruthy();
+    expect(screen.getByText(/go on a journey/i)).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
+  it("deep-loads /about with no network and no map", async () => {
+    const fetch = vi.fn(async () => {
+      throw new Error("network disabled");
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(
+      <MemoryRouter initialEntries={["/about"]}>
+        <App />
+      </MemoryRouter>
+    );
+    expect(
+      await screen.findByRole("heading", { name: /about gonaj/i })
+    ).toBeTruthy();
+    expect(screen.getByText(/go on a journey/i)).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("map-container")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("links to the GitHub repository in a new tab", async () => {
+    stubFetch();
+    render(
+      <MemoryRouter initialEntries={["/about"]}>
+        <App />
+      </MemoryRouter>
+    );
+    const link = await screen.findByRole("link", { name: /github/i });
+    expect(link.getAttribute("href")).toBe(
+      "https://github.com/eldh0se/gonaj-oss"
+    );
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    vi.unstubAllGlobals();
+  });
+
+  it("returns to the map from the back navigation", async () => {
+    stubFetch();
+    render(
+      <MemoryRouter initialEntries={["/about"]}>
+        <App />
+      </MemoryRouter>
+    );
+    expect(
+      await screen.findByRole("heading", { name: /about gonaj/i })
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: /^gonaj$/i }));
+    expect(await screen.findByTestId("map-container")).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", { name: /about gonaj/i })
+    ).toBeNull();
+    vi.unstubAllGlobals();
+  });
+});

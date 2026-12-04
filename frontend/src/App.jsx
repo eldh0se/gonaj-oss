@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useNavigate, useParams } from "react-router-dom";
+import AboutPage from "./components/AboutPage.jsx";
 import MapView from "./components/MapView.jsx";
 import ReportDialog from "./components/ReportDialog.jsx";
 import ResultsList from "./components/ResultsList.jsx";
@@ -51,6 +52,7 @@ function toListResult(body) {
 export default function App() {
   return (
     <Routes>
+      <Route path="/about" element={<AboutPage />} />
       <Route path="/routes/:routeId" element={<MapPage />} />
       <Route path="*" element={<MapPage />} />
     </Routes>
@@ -303,6 +305,9 @@ export function MapPage() {
         <h1 className="gonaj-title">
           <Link to="/">Gonaj</Link>
         </h1>
+        <nav aria-label="Site">
+          <Link to="/about">About</Link>
+        </nav>
         <button type="button" onClick={() => setReport({})}>
           Report issue
         </button>

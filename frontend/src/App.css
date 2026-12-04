@@ -848,6 +848,59 @@ button:focus-visible {
 
 }
 
+/* Static About page (018-about-page). Full-page explainer reusing the
+   existing header, tokens, 10px radius, system type, and heading/link
+   patterns; no new palette, type, or components. */
+.gonaj-header nav a {
+  font-weight: 600;
+  color: var(--gonaj-green-dark);
+  text-decoration: underline;
+}
+
+.gonaj-about {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem clamp(0.75rem, 2vw, 1.5rem) 2rem;
+}
+
+.gonaj-about article {
+  max-width: 44rem;
+  margin: 0 auto;
+  background: var(--gonaj-surface);
+  border: 1px solid var(--gonaj-line);
+  border-radius: var(--gonaj-radius);
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.gonaj-about h2 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0.25rem 0 0.75rem;
+  border-left: 4px solid var(--gonaj-green);
+  padding-left: 0.5rem;
+}
+
+.gonaj-about h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.gonaj-about ul {
+  margin: 0 0 0.4rem;
+  padding-left: 1.25rem;
+}
+
+.gonaj-about li {
+  padding: 0.15rem 0;
+}
+
+.gonaj-about a {
+  color: var(--gonaj-green-dark);
+  text-decoration: underline;
+}
+
 /* Shared feedback report dialog (017-anonymous-feedback T010).
    Centered popup modal, never a second overlay dock and never an
    inline page section. Reuses the existing --gonaj tokens, 10px
