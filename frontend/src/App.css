@@ -287,6 +287,15 @@
   border-color: var(--gonaj-amber);
 }
 
+/* FB-G05C54ZI stale-pin UX: dim retained pins while zoom_in guidance
+   shows, so a partial set is never mistaken for complete coverage.
+   Tiles stay full opacity; only the marker/popup panes fade. */
+.gonaj-map-wrap--stale .leaflet-marker-pane,
+.gonaj-map-wrap--stale .leaflet-overlay-pane,
+.gonaj-map-wrap--stale .leaflet-popup-pane {
+  opacity: 0.45;
+}
+
 .gonaj-overlay h3 {
   font-size: 13px;
   font-weight: 600;
