@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useNavigate, useParams } from "react-router-dom";
+import AboutPage from "./components/AboutPage.jsx";
 import MapView from "./components/MapView.jsx";
 import ReportDialog from "./components/ReportDialog.jsx";
 import ResultsList from "./components/ResultsList.jsx";
@@ -51,6 +52,7 @@ function toListResult(body) {
 export default function App() {
   return (
     <Routes>
+      <Route path="/about" element={<AboutPage />} />
       <Route path="/routes/:routeId" element={<MapPage />} />
       <Route path="*" element={<MapPage />} />
     </Routes>
@@ -89,16 +91,52 @@ export function MapPage() {
     areaAbort.current?.abort();
     const controller = new AbortController();
     areaAbort.current = controller;
-    setArea({ status: "loading", markers: [], detail: "" });
+    // FB-G05C54ZI: keep old pins visible while the new bbox loads;
+    // replace only once the response arrives. Abort is a no-op so a
+    // stale slow response never clears the current pins.
+    // FUTURE SCALE: replace the fixed 0.5-degree backend block with
+    // density-based limiting (counts or clustering). A Kerala-wide view
+    // with data everywhere will otherwise hit zoom_in constantly and
+    // retained pins will look increasingly wrong. See
+    // backend/apps/transport/api/views.py MAX_BBOX_SPAN_DEGREES.
+    setArea((s) => ({ ...s, status: "loading", detail: "" }));
     listAllStops({ bbox: toBbox(bounds), pageSize: 100 }, { signal: controller.signal }).then(
       (body) => {
         if (body.status === "zoom_in") {
-          setArea({
-            status: "zoom_in",
-            markers: [],
-            detail:
-              body.detail ||
-              "That area is too large to list stops for. Please zoom in and try again.",
+          // MVP stale-pin UX: retain the previous markers only when at
+          // least one still lies inside the new bounds, so zoom-out
+          // never flashes to an empty map. When the user has panned far
+          // away (e.g. GCDA pins off-screen), retaining would be
+          // confusing, so clear instead and show the plain guidance.
+          // The warning below labels retained pins stale so a partial
+          // set is never mistaken for complete coverage.
+          setArea((s) => {
+            const retained = (s.markers ?? []).filter(
+              (m) =>
+                typeof m?.lat === "number" &&
+                typeof m?.lon === "number" &&
+                m.lat >= bounds.south &&
+                m.lat <= bounds.north &&
+                m.lon >= bounds.west &&
+                m.lon <= bounds.east
+            );
+            if (retained.length > 0) {
+              return {
+                ...s,
+                status: "zoom_in",
+                markers: retained,
+                detail:
+                  body.detail ||
+                  "That area is too large to list stops for. Please zoom in and try again.",
+              };
+            }
+            return {
+              status: "zoom_in",
+              markers: [],
+              detail:
+                body.detail ||
+                "That area is too large to list stops for. Please zoom in and try again.",
+            };
           });
         } else if (body.status === "empty" || (body.count ?? 0) === 0) {
           setArea({ status: "empty", markers: [], detail: body.detail ?? "" });
@@ -108,12 +146,12 @@ export function MapPage() {
       },
       (err) => {
         if (err?.name === "AbortError") return;
-        setArea({
+        setArea((s) => ({
+          ...s,
           status: "error",
-          markers: [],
           detail:
             err?.detail ?? "The map cannot load right now. Please try again later.",
-        });
+        }));
       }
     );
   }, []);
@@ -303,13 +341,23 @@ export function MapPage() {
         <h1 className="gonaj-title">
           <Link to="/">Gonaj</Link>
         </h1>
+        <nav aria-label="Site">
+          <Link to="/about">About</Link>
+        </nav>
         <button type="button" onClick={() => setReport({})}>
           Report issue
         </button>
       </header>
 
       <div className="gonaj-body">
-        <section className="gonaj-map-wrap" aria-label="Transport map">
+        <section
+          className={
+            area.status === "zoom_in" && area.markers.length > 0
+              ? "gonaj-map-wrap gonaj-map-wrap--stale"
+              : "gonaj-map-wrap"
+          }
+          aria-label="Transport map"
+        >
           <MapView
             markers={routeStops ?? area.markers}
             highlight={highlight}
@@ -331,7 +379,16 @@ export function MapPage() {
             <p role="status" className="gonaj-area-note">Loading stops…</p>
           )}
           {area.status === "zoom_in" && (
-            <p role="status" className="gonaj-area-note gonaj-area-note--warn">{area.detail}</p>
+            <p role="status" className="gonaj-area-note gonaj-area-note--warn">
+              {area.markers.length > 0 ? (
+                <>
+                  Showing previous area — zoom in for complete stops.{" "}
+                  {area.detail}
+                </>
+              ) : (
+                area.detail
+              )}
+            </p>
           )}
           {area.status === "empty" && (
             <p role="status" className="gonaj-area-note">

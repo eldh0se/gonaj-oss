@@ -40,6 +40,13 @@ from .throttling import READ_THROTTLE_CLASSES
 
 logger = logging.getLogger(__name__)
 
+# MVP guard: reject oversized bbox with zoom_in instead of returning a
+# misleading partial marker set (005-route-map US1 Scenario 3).
+# FUTURE SCALE: replace this fixed 0.5-degree block with density-based
+# limiting (counts or clustering). A Kerala-wide view with data everywhere
+# will otherwise hit zoom_in constantly and retained pins will look
+# increasingly wrong. Coding agents: keep this in sync with the frontend
+# stale-pin handling in App.jsx handleAreaChange.
 MAX_BBOX_SPAN_DEGREES = 0.5
 
 

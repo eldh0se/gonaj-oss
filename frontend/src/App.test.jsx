@@ -478,4 +478,228 @@ describe("App map page", () => {
     expect(mapProbe.props.markers).toEqual(areaStops);
     vi.unstubAllGlobals();
   });
+
+  it("keeps old stops visible during slow pan/zoom reload (FB-G05C54ZI)", async () => {
+    const firstStops = [
+      { id: 11, name: "Kaloor", lat: 9.99, lon: 76.28 },
+    ];
+    const secondStops = [
+      { id: 19, name: "Palarivattom", lat: 9.995, lon: 76.29 },
+    ];
+    let resolveSlow;
+    const slowGate = new Promise((resolve) => {
+      resolveSlow = resolve;
+    });
+    let bboxCalls = 0;
+    const fetch = vi.fn((url, { signal } = {}) => {
+      const target = String(url);
+      if (!target.includes("bbox=")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            results: [],
+            count: 0,
+            total_pages: 1,
+            current_page: 1,
+          }),
+        });
+      }
+      bboxCalls += 1;
+      if (bboxCalls === 1) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            results: firstStops,
+            count: 1,
+            total_pages: 1,
+            current_page: 1,
+          }),
+        });
+      }
+      // Second pan/zoom: simulate slow network, abort-aware.
+      return slowGate.then(() => {
+        if (signal?.aborted) {
+          const err = new Error("aborted");
+          err.name = "AbortError";
+          throw err;
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            results: secondStops,
+            count: 1,
+            total_pages: 1,
+            current_page: 1,
+          }),
+        };
+      });
+    });
+    vi.stubGlobal("fetch", fetch);
+    mapProbe.props = null;
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(mapProbe.props.markers).toEqual(firstStops));
+    // Pan while the second request is still in flight (slow network).
+    mapProbe.props.onAreaChange({ west: 76.3, south: 9.9, east: 76.4, north: 10.0 });
+    await waitFor(() =>
+      expect(screen.getByText(/loading stops/i)).toBeTruthy()
+    );
+    // Old stops must stay until the slow response arrives.
+    expect(mapProbe.props.markers).toEqual(firstStops);
+    resolveSlow();
+    await waitFor(() => expect(mapProbe.props.markers).toEqual(secondStops));
+    vi.unstubAllGlobals();
+  });
+
+  it("ignores a stale slow response after a newer pan (FB-G05C54ZI)", async () => {
+    const firstStops = [{ id: 11, name: "Kaloor", lat: 9.99, lon: 76.28 }];
+    const latestStops = [{ id: 29, name: "Edappally", lat: 10.02, lon: 76.31 }];
+    let resolveStale;
+    const staleGate = new Promise((resolve) => {
+      resolveStale = resolve;
+    });
+    let bboxCalls = 0;
+    const fetch = vi.fn((url, { signal } = {}) => {
+      const target = String(url);
+      if (!target.includes("bbox=")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            results: [],
+            count: 0,
+            total_pages: 1,
+            current_page: 1,
+          }),
+        });
+      }
+      bboxCalls += 1;
+      if (bboxCalls === 1) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({
+            results: firstStops,
+            count: 1,
+            total_pages: 1,
+            current_page: 1,
+          }),
+        });
+      }
+      if (bboxCalls === 2) {
+        return staleGate.then(() => {
+          if (signal?.aborted) {
+            const err = new Error("aborted");
+            err.name = "AbortError";
+            throw err;
+          }
+          return {
+            ok: true,
+            json: async () => ({
+              results: [{ id: 99, name: "Stale", lat: 9.9, lon: 76.2 }],
+              count: 1,
+              total_pages: 1,
+              current_page: 1,
+            }),
+          };
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          results: latestStops,
+          count: 1,
+          total_pages: 1,
+          current_page: 1,
+        }),
+      });
+    });
+    vi.stubGlobal("fetch", fetch);
+    mapProbe.props = null;
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(mapProbe.props.markers).toEqual(firstStops));
+    mapProbe.props.onAreaChange({ west: 76.3, south: 9.9, east: 76.4, north: 10.0 });
+    mapProbe.props.onAreaChange({ west: 76.31, south: 9.91, east: 76.41, north: 10.01 });
+    await waitFor(() => expect(mapProbe.props.markers).toEqual(latestStops));
+    resolveStale();
+    // Give the stale response a tick; it must not overwrite the latest pins.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mapProbe.props.markers).toEqual(latestStops);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("About page", () => {
+  it("navigates from the header About link to the explainer", async () => {
+    stubFetch();
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
+    );
+    fireEvent.click(await screen.findByRole("link", { name: /about/i }));
+    expect(
+      await screen.findByRole("heading", { name: /about gonaj/i })
+    ).toBeTruthy();
+    expect(screen.getByText(/go on a journey/i)).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
+  it("deep-loads /about with no network and no map", async () => {
+    const fetch = vi.fn(async () => {
+      throw new Error("network disabled");
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(
+      <MemoryRouter initialEntries={["/about"]}>
+        <App />
+      </MemoryRouter>
+    );
+    expect(
+      await screen.findByRole("heading", { name: /about gonaj/i })
+    ).toBeTruthy();
+    expect(screen.getByText(/go on a journey/i)).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("map-container")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("links to the GitHub repository in a new tab", async () => {
+    stubFetch();
+    render(
+      <MemoryRouter initialEntries={["/about"]}>
+        <App />
+      </MemoryRouter>
+    );
+    const link = await screen.findByRole("link", { name: /github/i });
+    expect(link.getAttribute("href")).toBe(
+      "https://github.com/eldh0se/gonaj-oss"
+    );
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    vi.unstubAllGlobals();
+  });
+
+  it("returns to the map from the back navigation", async () => {
+    stubFetch();
+    render(
+      <MemoryRouter initialEntries={["/about"]}>
+        <App />
+      </MemoryRouter>
+    );
+    expect(
+      await screen.findByRole("heading", { name: /about gonaj/i })
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: /^gonaj$/i }));
+    expect(await screen.findByTestId("map-container")).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", { name: /about gonaj/i })
+    ).toBeNull();
+    vi.unstubAllGlobals();
+  });
 });

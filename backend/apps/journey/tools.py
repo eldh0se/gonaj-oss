@@ -350,6 +350,10 @@ def search_stops(query=None, bbox=None, exclude_ids=None):
             _log_out("search_stops", out)
             return out
         min_lon, min_lat, max_lon, max_lat = bounds
+        # Same fixed-span guard as the read API (see
+        # backend/apps/transport/api/views.py MAX_BBOX_SPAN_DEGREES).
+        # FUTURE SCALE: replace with density-based limiting (counts or
+        # clustering) once coverage grows beyond GCDA.
         if (
             max_lon - min_lon > MAX_BBOX_SPAN_DEGREES
             or max_lat - min_lat > MAX_BBOX_SPAN_DEGREES
