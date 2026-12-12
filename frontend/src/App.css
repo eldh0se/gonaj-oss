@@ -57,19 +57,48 @@
   padding-left: 0.5rem;
 }
 
-.gonaj-header > button {
+.gonaj-header-actions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.gonaj-header-actions > button {
   font: inherit;
   color: var(--gonaj-ink);
   background: var(--gonaj-surface);
   border: 1px solid var(--gonaj-line);
   border-radius: var(--gonaj-radius);
   padding: 0.3rem 0.8rem;
-  margin-left: auto;
   cursor: pointer;
 }
 
-.gonaj-header > button:hover {
+.gonaj-header-actions > button:hover {
   background: var(--gonaj-sage);
+}
+
+.gonaj-status-result {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  margin: 1rem 0;
+}
+
+.gonaj-status-result > dt {
+  color: var(--gonaj-muted);
+  font-size: 13px;
+}
+
+.gonaj-status-result > dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.gonaj-status-result blockquote,
+.gonaj-status-result p {
+  margin: 0;
 }
 
 .gonaj-version {

@@ -83,7 +83,24 @@ class FeedbackDayThrottle(_HashedThrottle):
     scope = "feedback_day"
 
 
+class FeedbackLookupMinuteThrottle(_HashedThrottle):
+    scope = "feedback_lookup_min"
+
+
+class FeedbackLookupDayThrottle(_HashedThrottle):
+    scope = "feedback_lookup_day"
+
+
+class FeedbackLookupMissMinuteThrottle(_HashedThrottle):
+    scope = "feedback_lookup_miss_min"
+
+
 FEEDBACK_THROTTLE_CLASSES = [FeedbackMinuteThrottle, FeedbackDayThrottle]
+FEEDBACK_LOOKUP_THROTTLE_CLASSES = [
+    FeedbackLookupMinuteThrottle,
+    FeedbackLookupDayThrottle,
+]
+FEEDBACK_LOOKUP_MISS_THROTTLE_CLASSES = [FeedbackLookupMissMinuteThrottle]
 
 
 def check_budgets(request, throttle_classes):

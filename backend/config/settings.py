@@ -190,6 +190,15 @@ REST_FRAMEWORK = {
         "transcribe_day": _env_rate("TRANSCRIBE_THROTTLE_DAY", "300/day"),
         "feedback_min": _env_rate("FEEDBACK_THROTTLE_MINUTE", "20/min"),
         "feedback_day": _env_rate("FEEDBACK_THROTTLE_DAY", "100/day"),
+        "feedback_lookup_min": _env_rate(
+            "FEEDBACK_LOOKUP_THROTTLE_MINUTE", "30/min"
+        ),
+        "feedback_lookup_day": _env_rate(
+            "FEEDBACK_LOOKUP_THROTTLE_DAY", "200/day"
+        ),
+        "feedback_lookup_miss_min": _env_rate(
+            "FEEDBACK_LOOKUP_MISS_MINUTE", "10/min"
+        ),
     },
 }
 

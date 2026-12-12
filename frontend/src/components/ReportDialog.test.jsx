@@ -1,6 +1,14 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render as rtlRender, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi, afterEach } from "vitest";
 import ReportDialog from "./ReportDialog.jsx";
+
+function renderDialog(ui) {
+  const result = rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
+  const rerenderDialog = (next) =>
+    result.rerender(<MemoryRouter>{next}</MemoryRouter>);
+  return { ...result, rerender: rerenderDialog };
+}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -14,7 +22,7 @@ describe("ReportDialog", () => {
     }));
     vi.stubGlobal("fetch", fetch);
     const onClose = vi.fn();
-    render(
+    renderDialog(
       <ReportDialog
         open
         context={{ route: { id: 7, name: "R7" } }}
@@ -36,7 +44,7 @@ describe("ReportDialog", () => {
   });
 
   it("renders nothing when closed", () => {
-    const { container } = render(
+    const { container } = renderDialog(
       <ReportDialog open={false} context={{}} onClose={() => {}} />
     );
     expect(container.textContent).toBe("");
@@ -54,7 +62,7 @@ describe("ReportDialog", () => {
       };
     });
     vi.stubGlobal("fetch", fetch);
-    render(<ReportDialog open context={{}} onClose={() => {}} />);
+    renderDialog(<ReportDialog open context={{}} onClose={() => {}} />);
     // Chipless open: no chips and no attach search.
     expect(screen.queryByText(/^(Route|Stop):/)).toBeNull();
     expect(screen.queryByLabelText(/attach/i)).toBeNull();
@@ -85,7 +93,7 @@ describe("ReportDialog", () => {
       };
     });
     vi.stubGlobal("fetch", fetch);
-    render(
+    renderDialog(
       <ReportDialog
         open
         context={{ route: { id: 7, name: "R7" } }}
@@ -114,7 +122,7 @@ describe("ReportDialog", () => {
       json: async () => ({}),
     }));
     vi.stubGlobal("fetch", fetch);
-    render(<ReportDialog open context={{}} onClose={() => {}} />);
+    renderDialog(<ReportDialog open context={{}} onClose={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: /send report/i }));
     expect(screen.getByRole("alert").textContent).toMatch(/category/i);
     expect(fetch).not.toHaveBeenCalled();
@@ -140,7 +148,7 @@ describe("ReportDialog", () => {
       };
     });
     vi.stubGlobal("fetch", fetch);
-    render(<ReportDialog open context={{}} onClose={() => {}} />);
+    renderDialog(<ReportDialog open context={{}} onClose={() => {}} />);
     fireEvent.change(screen.getByLabelText(/category/i), {
       target: { value: "missing" },
     });
@@ -168,7 +176,7 @@ describe("ReportDialog", () => {
       };
     });
     vi.stubGlobal("fetch", fetch);
-    render(<ReportDialog open context={{}} onClose={() => {}} />);
+    renderDialog(<ReportDialog open context={{}} onClose={() => {}} />);
     fireEvent.change(screen.getByLabelText(/category/i), {
       target: { value: "other" },
     });
@@ -196,7 +204,7 @@ describe("ReportDialog", () => {
       };
     });
     vi.stubGlobal("fetch", fetch);
-    render(<ReportDialog open context={{}} onClose={() => {}} />);
+    renderDialog(<ReportDialog open context={{}} onClose={() => {}} />);
     fireEvent.change(screen.getByLabelText(/category/i), {
       target: { value: "incorrect" },
     });
@@ -218,7 +226,7 @@ describe("ReportDialog", () => {
     invoker.focus();
     try {
       const onClose = vi.fn();
-      const { rerender } = render(
+      const { rerender } = renderDialog(
         <ReportDialog open context={{}} onClose={onClose} />
       );
       await vi.waitFor(() => {
@@ -249,7 +257,7 @@ describe("ReportDialog", () => {
     vi.stubGlobal("fetch", fetch);
     // Idle Escape closes.
     const onClose = vi.fn();
-    const { unmount } = render(
+    const { unmount } = renderDialog(
       <ReportDialog open context={{}} onClose={onClose} />
     );
     fireEvent.keyDown(document, { key: "Escape" });
@@ -257,7 +265,7 @@ describe("ReportDialog", () => {
     unmount();
     // Pending Escape and backdrop do not close.
     const onClosePending = vi.fn();
-    render(<ReportDialog open context={{}} onClose={onClosePending} />);
+    renderDialog(<ReportDialog open context={{}} onClose={onClosePending} />);
     fireEvent.change(screen.getByLabelText(/category/i), {
       target: { value: "outdated" },
     });
