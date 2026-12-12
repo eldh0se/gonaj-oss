@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { postFeedback } from "../api/feedback.js";
 
 const MAX_MESSAGE_CHARS = 2000;
@@ -83,7 +84,8 @@ export default function ReportDialog({ open, context, onClose }) {
     return (
       `Thanks — your report ${reference} is received. ` +
       "It is not verified yet. Reporting is anonymous with no tracking. " +
-      "Please save your reference for your records; there is no lookup."
+      "Please save your reference for your records; you can view its " +
+      "status anytime with the View issue/feedback status button."
     );
   }
 
@@ -152,6 +154,9 @@ export default function ReportDialog({ open, context, onClose }) {
               {receipt.reference}
             </p>
             <p>{receipt.text}</p>
+            <p>
+              <Link to="/feedback/status">View issue/feedback status</Link>
+            </p>
             <button type="button" onClick={onClose}>
               Close
             </button>

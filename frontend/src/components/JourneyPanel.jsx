@@ -799,7 +799,7 @@ export default function JourneyPanel({
                   })
                 }
               >
-                Report issue
+                Report issue/feedback
               </button>
             )}
             {Array.isArray(state.payload.options) ? (

@@ -59,3 +59,49 @@ export async function postFeedback(
   });
   return data;
 }
+
+export async function getFeedbackStatus({ reference } = {}, { signal } = {}) {
+  const started = Date.now();
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/feedback/lookup/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference }),
+      signal,
+    });
+  } catch (err) {
+    if (err?.name === "AbortError") throw err;
+    debugLog("api", { path: "/feedback/lookup/", outcome: "network-error" });
+    throw new ApiError(
+      0,
+      "We could not reach the status lookup. Please check your connection and try again."
+    );
+  }
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+  if (!response.ok) {
+    debugLog("api", {
+      path: "/feedback/lookup/",
+      outcome: `http-${response.status}`,
+      duration_ms: Date.now() - started,
+    });
+    const detail =
+      data && typeof data.detail === "string"
+        ? data.detail
+        : "Your status could not be checked right now. Please try again later.";
+    const error = new ApiError(response.status, detail);
+    if (data && typeof data.code === "string") error.code = data.code;
+    throw error;
+  }
+  debugLog("api", {
+    path: "/feedback/lookup/",
+    outcome: `http-${response.status}`,
+    duration_ms: Date.now() - started,
+  });
+  return data;
+}

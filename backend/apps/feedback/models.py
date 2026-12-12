@@ -1,5 +1,6 @@
 """Anonymous passenger feedback reports for human curation."""
 
+from django.core.validators import MaxLengthValidator
 from django.db import models
 
 CATEGORY_CHOICES = (
@@ -12,6 +13,7 @@ CATEGORY_CHOICES = (
 STATUS_CHOICES = (
     ("new", "new"),
     ("reviewed", "reviewed"),
+    ("resolved", "resolved"),
     ("dismissed", "dismissed"),
 )
 
@@ -30,6 +32,10 @@ class FeedbackReport(models.Model):
         "transport.Stop", null=True, blank=True, on_delete=models.SET_NULL
     )
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default="new")
+    public_response = models.TextField(
+        blank=True, default="", validators=[MaxLengthValidator(2000)]
+    )
+    private_note = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

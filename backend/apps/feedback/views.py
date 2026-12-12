@@ -1,8 +1,10 @@
 """Anonymous passenger feedback: validate first, then budget, then store."""
 import logging
+import re
 import secrets
 import string
 
+from django.core.cache import cache
 from django.db import IntegrityError
 from rest_framework import status
 from rest_framework.decorators import (
@@ -14,7 +16,12 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from apps.feedback.models import CATEGORY_CHOICES, FeedbackReport
-from apps.transport.api.throttling import FEEDBACK_THROTTLE_CLASSES, check_budgets
+from apps.transport.api.throttling import (
+    FEEDBACK_LOOKUP_MISS_THROTTLE_CLASSES,
+    FEEDBACK_LOOKUP_THROTTLE_CLASSES,
+    FEEDBACK_THROTTLE_CLASSES,
+    check_budgets,
+)
 from apps.transport.models import Route, Stop
 
 logger = logging.getLogger(__name__)
@@ -141,9 +148,103 @@ def feedback(request):
     receipt = (
         f"Thanks \u2014 your report {reference} is received. "
         "It is not verified yet. Reporting is anonymous with no tracking. "
-        "Please save your reference for your records; there is no lookup."
+        "Please save your reference for your records; you can view its "
+        "status anytime with the View issue/feedback status button."
     )
     return Response(
         {"reference": reference, "receipt": receipt},
         status=status.HTTP_201_CREATED,
+    )
+
+
+REFERENCE_RE = re.compile(r"^FB-[A-Z0-9]{8}$")
+EXCERPT_CHARS = 140
+# Passenger-facing status, mapped server-side. The raw triage states
+# (new/reviewed/resolved/dismissed) are an internal queue vocabulary
+# and MUST NOT appear in any public response: observable triage
+# transitions would let clients probe moderation behaviour and adapt
+# adversarial submissions around what gets dismissed.
+DISPLAY_STATUS = {
+    "new": "Received",
+    "reviewed": "In review",
+    "resolved": "Closed",
+    "dismissed": "Closed",
+}
+# Aggregate lookup counters live in the same DB cache as the throttle
+# counters (no new tables, no per-lookup rows, no IP linkage). The
+# default cache timeout would expire them in minutes, so aggregates
+# carry an explicit 30-day window.
+AGGREGATE_TIMEOUT_SECONDS = 60 * 60 * 24 * 30
+
+
+def _bump_counter(name):
+    """Increment an aggregate-only counter; best-effort, never loud."""
+    key = f"feedback_lookup_{name}"
+    if not cache.add(key, 1, timeout=AGGREGATE_TIMEOUT_SECONDS):
+        try:
+            cache.incr(key)
+        except ValueError:
+            pass
+
+
+def _not_found():
+    return Response(
+        {
+            "detail": "We could not find a report with that reference. "
+            "Please check the characters and try again."
+        },
+        status=status.HTTP_404_NOT_FOUND,
+    )
+
+
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def lookup(request):
+    """Public status lookup: validate → budget → single-report response.
+
+    The reference travels in the JSON body only (never the URL), so it
+    stays out of access logs. Responses are built from an explicit
+    whitelist — the full message and the curator's private note can
+    never serialise.
+    """
+    body = request.data
+    if not isinstance(body, dict):
+        return _bad_request(
+            "That request does not look right. "
+            "Please check the values and try again."
+        )
+    reference = body.get("reference")
+    if not isinstance(reference, str) or not reference.strip():
+        return _bad_request(
+            "Please enter your feedback reference, "
+            "for example FB-AB12CD34."
+        )
+    normalised = reference.strip().upper()
+    if not REFERENCE_RE.match(normalised):
+        return _bad_request(
+            "Please check the reference format: FB-XXXXXXXX — "
+            "8 letters or digits, for example FB-AB12CD34."
+        )
+
+    check_budgets(request, FEEDBACK_LOOKUP_THROTTLE_CLASSES)
+    _bump_counter("total")
+
+    try:
+        report = FeedbackReport.objects.get(reference=normalised)
+    except FeedbackReport.DoesNotExist:
+        check_budgets(request, FEEDBACK_LOOKUP_MISS_THROTTLE_CLASSES)
+        _bump_counter("miss")
+        return _not_found()
+
+    _bump_counter("hit")
+    return Response(
+        {
+            "reference": report.reference,
+            "display_status": DISPLAY_STATUS.get(report.status, "Received"),
+            "category": report.category,
+            "submitted_at": report.created_at.isoformat(),
+            "excerpt": report.message[:EXCERPT_CHARS],
+            "public_response": report.public_response or None,
+        }
     )

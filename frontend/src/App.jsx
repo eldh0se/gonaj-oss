@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, Route, Routes, useNavigate, useParams } from "react-router-dom";
+import { Route, Routes, useNavigate, useParams } from "react-router-dom";
 import AboutPage from "./components/AboutPage.jsx";
+import SiteHeader from "./components/SiteHeader.jsx";
+import StatusPage from "./components/StatusPage.jsx";
 import MapView from "./components/MapView.jsx";
 import ReportDialog from "./components/ReportDialog.jsx";
 import ResultsList from "./components/ResultsList.jsx";
@@ -50,16 +52,33 @@ function toListResult(body) {
 }
 
 export default function App() {
+  // Single report dialog for every route: the header's Report action
+  // works identically from the map and the status page.
+  const [report, setReport] = useState(null);
   return (
-    <Routes>
-      <Route path="/about" element={<AboutPage />} />
-      <Route path="/routes/:routeId" element={<MapPage />} />
-      <Route path="*" element={<MapPage />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/about" element={<AboutPage />} />
+        <Route
+          path="/feedback/status"
+          element={<StatusPage onReportIssue={setReport} />}
+        />
+        <Route
+          path="/routes/:routeId"
+          element={<MapPage onReportIssue={setReport} />}
+        />
+        <Route path="*" element={<MapPage onReportIssue={setReport} />} />
+      </Routes>
+      <ReportDialog
+        open={report !== null}
+        context={report ?? {}}
+        onClose={() => setReport(null)}
+      />
+    </>
   );
 }
 
-export function MapPage() {
+export function MapPage({ onReportIssue }) {
   const { routeId } = useParams();
   const navigate = useNavigate();
 
@@ -74,8 +93,6 @@ export function MapPage() {
     errorDetail: "",
   });
   const [stopCard, setStopCard] = useState(null);
-  // Report dialog context; null means closed. Opening never touches the map.
-  const [report, setReport] = useState(null);
   const [overlay, setOverlay] = useState({ state: "idle", detail: null, errorDetail: "" });
   const [center, setCenter] = useState(null);
   const [candidateView, setCandidateView] = useState(null);
@@ -337,17 +354,7 @@ export function MapPage() {
 
   return (
     <div className="gonaj-page">
-      <header className="gonaj-header">
-        <h1 className="gonaj-title">
-          <Link to="/">Gonaj</Link>
-        </h1>
-        <nav aria-label="Site">
-          <Link to="/about">About</Link>
-        </nav>
-        <button type="button" onClick={() => setReport({})}>
-          Report issue
-        </button>
-      </header>
+      <SiteHeader onReportIssue={onReportIssue} />
 
       <div className="gonaj-body">
         <section
@@ -415,7 +422,7 @@ export function MapPage() {
               <JourneyPanel
                 onShowCandidates={handleShowCandidates}
                 chooseRef={panelChooseRef}
-                onReportIssue={setReport}
+                onReportIssue={onReportIssue}
               />
             }
           />
@@ -432,7 +439,7 @@ export function MapPage() {
           state={overlay.state}
           errorDetail={overlay.errorDetail}
           onDismiss={handleDismissOverlay}
-          onReportIssue={setReport}
+          onReportIssue={onReportIssue}
         />
       ) : (
         !routeId &&
@@ -446,12 +453,12 @@ export function MapPage() {
                 <button
                   type="button"
                   onClick={() =>
-                    setReport({
+                    onReportIssue({
                       stop: { id: stopCard.detail.id, name: stopCard.detail.name },
                     })
                   }
                 >
-                  Report issue
+                  Report issue/feedback
                 </button>
               )}
             </div>
@@ -481,12 +488,6 @@ export function MapPage() {
           </section>
         )
       )}
-
-      <ReportDialog
-        open={report !== null}
-        context={report ?? {}}
-        onClose={() => setReport(null)}
-      />
     </div>
   );
 }

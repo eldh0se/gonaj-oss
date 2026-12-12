@@ -17,7 +17,7 @@ export default function RouteOverlay({ detail, state, errorDetail, onDismiss, on
               onReportIssue({ route: { id: detail.id, name: detail.name } })
             }
           >
-            Report issue
+            Report issue/feedback
           </button>
         )}
       </div>
