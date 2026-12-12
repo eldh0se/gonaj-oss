@@ -140,8 +140,8 @@
 
 **Purpose**: Declutter the shared header on narrow viewports without hiding the report entry
 
-- [ ] T028 [P] Extend header tests (`frontend/src/components/StatusPage.test.jsx` or new `frontend/src/components/SiteHeader.test.jsx`): burger toggles the menu, selection and Escape close it, `aria-expanded` reflects state, Report button stays outside the menu
-- [ ] T029 Implement the burger menu in `frontend/src/components/SiteHeader.jsx` + `frontend/src/App.css` (≤48rem: `About` + status button collapse into the menu; Report stays visible)
+- [X] T028 [P] Extend header tests (`frontend/src/components/StatusPage.test.jsx` or new `frontend/src/components/SiteHeader.test.jsx`): burger toggles the menu, selection and Escape close it, `aria-expanded` reflects state, Report button stays outside the menu
+- [X] T029 Implement the burger menu in `frontend/src/components/SiteHeader.jsx` + `frontend/src/App.css` (≤48rem: `About` + status button collapse into the menu; Report stays visible)
 
 ---
 

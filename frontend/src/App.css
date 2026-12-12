@@ -79,6 +79,10 @@
   background: var(--gonaj-sage);
 }
 
+.gonaj-menu-button {
+  display: none;
+}
+
 .gonaj-status-result {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -841,6 +845,53 @@ button:focus-visible {
 @media (max-width: 48rem) {
   .gonaj-header {
     padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+    position: relative;
+    /* Layer scale: sticky search 10, route dock 1200, report dialog 1300.
+       The header must beat Leaflet panes/controls (<=1000) so the open
+       menu never falls behind the map, while staying under the dialog. */
+    z-index: 1250;
+  }
+
+  .gonaj-header .gonaj-nav-inline,
+  .gonaj-header-actions > .gonaj-hide-on-mobile {
+    display: none;
+  }
+
+  .gonaj-header .gonaj-menu-button {
+    display: inline-block;
+  }
+
+  .gonaj-menu-panel {
+    position: absolute;
+    top: 100%;
+    right: 0.75rem;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 12rem;
+    background: var(--gonaj-surface);
+    border: 1px solid var(--gonaj-line);
+    border-radius: var(--gonaj-radius);
+    padding: 0.5rem;
+  }
+
+  .gonaj-menu-panel > a,
+  .gonaj-menu-panel > button {
+    font: inherit;
+    color: var(--gonaj-ink);
+    text-align: left;
+    text-decoration: none;
+    background: transparent;
+    border: none;
+    border-radius: var(--gonaj-radius);
+    padding: 0.45rem 0.6rem;
+    cursor: pointer;
+  }
+
+  .gonaj-menu-panel > a:hover,
+  .gonaj-menu-panel > button:hover {
+    background: var(--gonaj-sage);
   }
 
   .gonaj-body {
