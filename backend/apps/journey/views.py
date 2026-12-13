@@ -21,6 +21,7 @@ import time
 from django.conf import settings
 
 from apps.journey.agent import run_journey
+from apps.core.metrics import incr, incr_many
 from apps.journey.providers import meta as provider
 from apps.transport.api.errors import PlainBadRequest
 from apps.transport.api.throttling import (
@@ -77,6 +78,10 @@ def journey(request):
         page=_request_page(request.data.get("page"), 1),
         page_size=_request_page(request.data.get("page_size"), 5),
     )
+    if isinstance(payload, dict) and payload.get("status") == "ok":
+        incr_many({"journey_asked": 1, "journey_found": 1})
+    else:
+        incr_many({"journey_asked": 1, "journey_no_result": 1})
     return Response(payload)
 
 
@@ -243,6 +248,7 @@ def transcribe(request):
         provider_name,
         latency_ms,
     )
+    incr("transcribe_asked")
     return Response(
         {
             "transcript": text.strip(),
