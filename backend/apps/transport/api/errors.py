@@ -107,6 +107,26 @@ def plain_exception_handler(exc, context):
         )
     response.data = {"detail": message}
     method, path = _request_context(context)
+    try:
+        from apps.core.metrics import incr, incr_many
+
+        if response.status_code == status.HTTP_429_TOO_MANY_REQUESTS:
+            incr("blocked")
+        elif path.startswith("/api/v1/journey/transcribe/") and (
+            400 <= response.status_code < 500
+        ):
+            incr_many({"transcribe_asked": 1, "transcribe_failed": 1})
+        elif 400 <= response.status_code < 500 or response.status_code >= 500:
+            if path.startswith("/api/v1/journey/"):
+                incr("error_journey")
+            elif path.startswith("/api/v1/feedback/"):
+                incr("error_feedback")
+            elif path.startswith(
+                ("/api/v1/routes/", "/api/v1/stops/", "/api/v1/connectivity/")
+            ):
+                incr("error_search")
+    except Exception:
+        logger.warning("metrics error-hook failed", exc_info=True)
     if response.status_code >= 500:
         logger.exception(
             "api error status=%d method=%s path=%s",

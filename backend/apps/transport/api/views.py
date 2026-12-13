@@ -20,6 +20,7 @@ from rest_framework.decorators import (
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from apps.core.metrics import incr, incr_many
 from apps.transport.models import (
     Route,
     RouteMasterMembership,
@@ -187,6 +188,11 @@ def route_list(request):
         ).distinct()
     queryset = order_routes(queryset).distinct()
     response = paginated_response(queryset, request, RouteListSerializer)
+    if search:
+        if (response.data.get("count") or 0) > 0:
+            incr_many({"searches": 1, "search_found": 1})
+        else:
+            incr_many({"searches": 1, "search_no_result": 1})
     logger.debug(
         "route_list search=%r operator=%r network=%r count=%d method=%s path=%s",
         search,
@@ -261,6 +267,7 @@ def route_detail(request, pk):
         request.method,
         request.path,
     )
+    incr("route_views")
     return Response(RouteDetailSerializer(payload).data)
 
 
@@ -371,6 +378,11 @@ def stop_list(request):
     response = paginated_response(
         queryset, request, StopListSerializer, extra={"status": "ok"}
     )
+    if not search_blank:
+        if (response.data.get("count") or 0) > 0:
+            incr_many({"searches": 1, "search_found": 1})
+        else:
+            incr_many({"searches": 1, "search_no_result": 1})
     logger.debug(
         "stop_list search=%r status=%s count=%d method=%s path=%s",
         (search or "").strip(),
@@ -421,6 +433,7 @@ def stop_detail(request, pk):
         request.method,
         request.path,
     )
+    incr("stop_views")
     return Response(StopDetailSerializer(payload).data)
 
 
@@ -509,6 +522,14 @@ def connectivity(request):
         if paginator.count
         else 0
     )
+    if paginator.count > 0:
+        incr_many(
+            {"searches": 1, "journey_asked": 1, "journey_found": 1}
+        )
+    else:
+        incr_many(
+            {"searches": 1, "journey_asked": 1, "journey_no_result": 1}
+        )
     start = (paginator.page_number - 1) * paginator.page_size
     page_rows = rows[start : start + paginator.page_size]
     serializer = ConnectivityResultSerializer(page_rows, many=True)

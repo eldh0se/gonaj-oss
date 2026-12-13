@@ -32,31 +32,36 @@ class QueryCountTests(ApiTestCase):
         self.client = APIClient()
 
     def test_routes_list_query_count(self):
-        with self.assertNumQueries(2):
+        # +1 bounded telemetry UPSERT (single INSERT ... ON CONFLICT).
+        with self.assertNumQueries(3):
             response = self.client.get(
                 "/api/v1/routes/", {"search": "Long"})
         self.assertEqual(response.status_code, 200)
 
     def test_stops_list_query_count(self):
-        with self.assertNumQueries(2):
+        # +1 bounded telemetry UPSERT (single INSERT ... ON CONFLICT).
+        with self.assertNumQueries(3):
             response = self.client.get("/api/v1/stops/", {"search": "Stop"})
         self.assertEqual(response.status_code, 200)
 
     def test_route_detail_query_count(self):
-        with self.assertNumQueries(2):
+        # +1 bounded telemetry UPSERT (single INSERT ... ON CONFLICT).
+        with self.assertNumQueries(3):
             response = self.client.get(
                 f"/api/v1/routes/{self.route.id}/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.json()["stops"]), 12)
 
     def test_stop_detail_query_count(self):
-        with self.assertNumQueries(2):
+        # +1 bounded telemetry UPSERT (single INSERT ... ON CONFLICT).
+        with self.assertNumQueries(3):
             response = self.client.get(
                 f"/api/v1/stops/{self.stops[0].id}/")
         self.assertEqual(response.status_code, 200)
 
     def test_connectivity_query_count(self):
-        with self.assertNumQueries(3):
+        # +1 bounded telemetry UPSERT (single INSERT ... ON CONFLICT).
+        with self.assertNumQueries(4):
             response = self.client.get("/api/v1/connectivity/", {
                 "from": self.stops[0].id, "to": self.stops[-1].id})
         self.assertEqual(response.status_code, 200)

@@ -16,6 +16,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from apps.feedback.models import CATEGORY_CHOICES, FeedbackReport
+from apps.core.metrics import incr
 from apps.transport.api.throttling import (
     FEEDBACK_LOOKUP_MISS_THROTTLE_CLASSES,
     FEEDBACK_LOOKUP_THROTTLE_CLASSES,
@@ -145,6 +146,14 @@ def feedback(request):
             {"detail": "We could not save that report. Please try again."},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
+    if category == "incorrect":
+        incr("feedback_incorrect")
+    elif category == "missing":
+        incr("feedback_missing")
+    elif category == "outdated":
+        incr("feedback_outdated")
+    else:
+        incr("feedback_other")
     receipt = (
         f"Thanks \u2014 your report {reference} is received. "
         "It is not verified yet. Reporting is anonymous with no tracking. "
