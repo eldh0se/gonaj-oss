@@ -145,3 +145,14 @@ describe("StatusPage", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("StatusPage unverified notice", () => {
+  it("labels results as staged and not verified yet", async () => {
+    stubFetch(async () => ({ ok: true, json: async () => hit }));
+    renderPage();
+    fillAndSubmit("FB-AB12CD34");
+    expect(
+      await screen.findByText(/staged for human review/i)
+    ).toBeTruthy();
+  });
+});

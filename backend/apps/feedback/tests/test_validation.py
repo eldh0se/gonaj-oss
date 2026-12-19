@@ -6,7 +6,11 @@ from rest_framework.test import APIClient
 from apps.feedback.models import FeedbackReport
 
 URL = "/api/v1/feedback/"
-GOOD = {"category": "incorrect", "message": "Wrong terminus."}
+GOOD = {
+    "category": "incorrect",
+    "message": "Wrong terminus.",
+    "license_accepted": True,
+}
 
 
 def post(body, **kwargs):
@@ -50,10 +54,40 @@ class FeedbackValidationTest(TestCase):
         assert FeedbackReport.objects.count() == 0
 
     def test_supplied_non_writable_fields_are_400(self):
-        for field in ("reference", "status", "created_at", "updated_at"):
+        for field in (
+            "reference",
+            "status",
+            "created_at",
+            "updated_at",
+            "license_accepted_at",
+        ):
             response = post({**GOOD, field: "FB-FORBIDDEN"})
             assert response.status_code == 400, field
         assert FeedbackReport.objects.count() == 0
+
+    def test_missing_or_false_acceptance_is_400_with_code(self):
+        for body in (
+            {"category": "incorrect", "message": "Wrong terminus."},
+            {
+                "category": "incorrect",
+                "message": "Wrong terminus.",
+                "license_accepted": False,
+            },
+        ):
+            response = post(body)
+            assert response.status_code == 400
+            assert response.json().get("code") == "license-required"
+        assert FeedbackReport.objects.count() == 0
+
+    def test_accepted_report_persists_version_and_timestamp(self):
+        response = post(GOOD)
+        assert response.status_code == 201
+        report = FeedbackReport.objects.get(
+            reference=response.json()["reference"]
+        )
+        assert report.license_version == "gonaj-inbound-1.0"
+        assert report.license_accepted_at is not None
+        assert report.status == "new"
 
     def test_journey_must_stay_an_object(self):
         response = post({**GOOD, "journey": ["from", "to"]})
@@ -72,7 +106,11 @@ class FeedbackValidationTest(TestCase):
         client.login(username="reporter", password="x")
         response = client.post(
             "/api/v1/feedback/",
-            {"category": "other", "message": "Session present."},
+            {
+                "category": "other",
+                "message": "Session present.",
+                "license_accepted": True,
+            },
             format="json",
         )
         assert response.status_code == 201

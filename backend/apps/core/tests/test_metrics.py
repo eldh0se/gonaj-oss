@@ -115,7 +115,11 @@ class MetricDayTests(TestCase):
         )
         response = self.client.post(
             "/api/v1/feedback/",
-            {"category": "missing", "message": "add board here"},
+            {
+                "category": "missing",
+                "message": "add board here",
+                "license_accepted": True,
+            },
             content_type="application/json",
         )
         assert response.status_code == 201

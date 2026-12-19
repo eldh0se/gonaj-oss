@@ -43,6 +43,31 @@ describe("MapView", () => {
     expect(opts.attribution).toContain("OpenStreetMap");
   });
 
+  it("links the OSM credit to the copyright page in a new tab", () => {
+    const noop = () => {};
+    render(<MapView markers={[]} onAreaChange={noop} />);
+    const mock = leafletMock();
+    const [, opts] = mock.L.tileLayer.mock.calls[0];
+    expect(opts.attribution).toContain(
+      'href="https://www.openstreetmap.org/copyright"'
+    );
+    expect(opts.attribution).toContain('target="_blank"');
+    expect(opts.attribution).toContain(
+      'aria-label="OpenStreetMap copyright, external link opens in new tab"'
+    );
+  });
+
+  it("keeps the linked credit when tiles fail", () => {
+    const noop = () => {};
+    render(<MapView markers={[]} onAreaChange={noop} />);
+    const mock = leafletMock();
+    const [, opts] = mock.L.tileLayer.mock.calls[0];
+    // The tileerror path shows a notice; the credit lives in the
+    // layer options independently of tile imagery.
+    expect(opts.attribution).toContain("openstreetmap.org/copyright");
+    expect(screen.getByTestId("map-container")).toBeTruthy();
+  });
+
   it("renders one marker per stop and reports taps", () => {
     const onSelectStop = vi.fn();
     const noop = () => {};

@@ -6,6 +6,7 @@ import string
 
 from django.core.cache import cache
 from django.db import IntegrityError
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import (
     api_view,
@@ -31,7 +32,14 @@ CATEGORIES = {key for key, _ in CATEGORY_CHOICES}
 REFERENCE_ALPHABET = string.ascii_uppercase + string.digits
 REFERENCE_ATTEMPTS = 5
 MAX_MESSAGE_CHARS = 2000
-NON_WRITABLE = ("reference", "status", "created_at", "updated_at")
+NON_WRITABLE = (
+    "reference",
+    "status",
+    "created_at",
+    "updated_at",
+    "license_accepted_at",
+)
+INBOUND_LICENSE_VERSION = "gonaj-inbound-1.0"
 
 
 def _bad_request(detail, code=None):
@@ -88,6 +96,12 @@ def feedback(request):
         return _bad_request(
             "Please keep the message to 2000 characters or fewer."
         )
+    if body.get("license_accepted") is not True:
+        return _bad_request(
+            "Please tick the reuse agreement before sending. "
+            "Reports cannot be stored without it.",
+            code="license-required",
+        )
     route = None
     if body.get("route_id") is not None:
         try:
@@ -135,6 +149,8 @@ def feedback(request):
                 message=stored,
                 route=route,
                 stop=stop,
+                license_version=INBOUND_LICENSE_VERSION,
+                license_accepted_at=timezone.now(),
             )
             reference = report.reference
             break

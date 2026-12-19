@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { postFeedback } from "../api/feedback.js";
 
 const MAX_MESSAGE_CHARS = 2000;
+const INBOUND_LICENSE_VERSION = "gonaj-inbound-1.0";
 
 // One shared report dialog for every entry point (017 FR-001…FR-005).
 // Context arrives as chips; the map behind never changes. No new route,
@@ -37,6 +38,7 @@ export default function ReportDialog({ open, context, onClose }) {
   const [chips, setChips] = useState(() => chipsFromContext(context));
   const [category, setCategory] = useState("");
   const [message, setMessage] = useState("");
+  const [accepted, setAccepted] = useState(false);
   const [formError, setFormError] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [pending, setPending] = useState(false);
@@ -52,6 +54,7 @@ export default function ReportDialog({ open, context, onClose }) {
     setChips(chipsFromContext(context));
     setCategory("");
     setMessage("");
+    setAccepted(false);
     setFormError("");
     setSubmitError("");
     setPending(false);
@@ -105,6 +108,13 @@ export default function ReportDialog({ open, context, onClose }) {
       setFormError("Please keep the message to 2000 characters or fewer.");
       return;
     }
+    if (!accepted) {
+      setFormError(
+        "Please tick the reuse agreement before sending. " +
+          "Reports cannot be stored without it."
+      );
+      return;
+    }
     setFormError("");
     setSubmitError("");
     pendingRef.current = true;
@@ -119,6 +129,8 @@ export default function ReportDialog({ open, context, onClose }) {
         routeId: routeChip?.id,
         stopId: stopChip?.id,
         journey: journeyChip?.journey,
+        licenseAccepted: true,
+        licenseVersion: INBOUND_LICENSE_VERSION,
       });
       setReceipt({ reference: data.reference, text: data.receipt ?? receiptText(data.reference) });
     } catch (err) {
@@ -215,8 +227,30 @@ export default function ReportDialog({ open, context, onClose }) {
                 </button>
               </p>
             )}
+            <p className="gonaj-feedback-license">
+              By sending, you dedicate factual corrections to the public
+              domain (CC0 1.0) or grant Gonaj a worldwide, perpetual,
+              irrevocable, royalty-free, sub-licensable license to use,
+              modify, commercialize, and contribute them to OpenStreetMap.
+              Reports are staged for human review and are not verified yet.
+            </p>
+            <label
+              htmlFor="gonaj-feedback-license"
+              className="gonaj-feedback-consent"
+            >
+              <input
+                id="gonaj-feedback-license"
+                type="checkbox"
+                checked={accepted}
+                onChange={(event) => setAccepted(event.target.checked)}
+              />
+              <span>
+                I agree to share factual corrections under these reuse terms
+                (version {INBOUND_LICENSE_VERSION}).
+              </span>
+            </label>
             <div className="gonaj-feedback-actions">
-              <button type="submit" disabled={pending}>
+              <button type="submit" disabled={pending || !accepted}>
                 {pending ? "Sending…" : "Send report"}
               </button>
               <button type="button" onClick={onClose} disabled={pending}>

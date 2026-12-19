@@ -1061,6 +1061,19 @@ button:focus-visible {
   font-weight: 600;
 }
 
+.gonaj-feedback-dialog label.gonaj-feedback-consent {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  font-weight: 400;
+}
+
+.gonaj-feedback-dialog label.gonaj-feedback-consent input {
+  width: auto;
+  flex: none;
+  margin-top: 0.2rem;
+}
+
 .gonaj-feedback-dialog input,
 .gonaj-feedback-dialog select,
 .gonaj-feedback-dialog textarea {

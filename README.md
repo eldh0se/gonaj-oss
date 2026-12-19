@@ -101,4 +101,8 @@ feature as it is implemented.
 
 ## License
 
-See [LICENSE](LICENSE).
+Source code is MIT-licensed — see [LICENSE](LICENSE). MIT covers code
+only. Data layers, map attribution, crowdsourced reuse terms, and the
+Gonaj name/logo carry separate terms in
+[DATA_LICENSES.md](DATA_LICENSES.md). Commercial bulk/API terms, when
+they exist, will be published there as well.

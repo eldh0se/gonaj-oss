@@ -65,6 +65,36 @@ export default function AboutPage() {
             useful.
           </p>
 
+          <h3 id="code-license">Code license</h3>
+          <p>
+            The software is MIT-licensed, covering code only. See the
+            repository license and data-licenses document for details.
+          </p>
+
+          <h3 id="data-licenses">Data licenses</h3>
+          <p>
+            Base map and stop geometry come from OpenStreetMap under
+            ODbL 1.0 (credited on every map); schedule and
+            crowdsourced layers stay separate and link by reference
+            only. Submitted corrections are shared under CC0 1.0 (or a
+            fallback reuse grant) and stay staged for human review.
+            Full terms live in{" "}
+            <a
+              href="https://github.com/eldh0se/gonaj-oss/blob/main/DATA_LICENSES.md"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              DATA_LICENSES.md (external link)
+            </a>
+            .
+          </p>
+
+          <h3 id="brand">Brand</h3>
+          <p>
+            The Gonaj name and logo are not covered by the MIT license.
+            Forks and redeployments must use a different name and logo.
+          </p>
+
           <h3>Source code</h3>
           <p>
             Gonaj is open source. Find the code, documentation, and
