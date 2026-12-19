@@ -7,7 +7,11 @@ from apps.feedback.models import FeedbackReport
 from apps.transport.tests.factories import ApiTestCase
 
 URL = "/api/v1/feedback/"
-GOOD = {"category": "other", "message": "General remark."}
+GOOD = {
+    "category": "other",
+    "message": "General remark.",
+    "license_accepted": True,
+}
 
 LOW_FEEDBACK_RATES = {
     "EXCEPTION_HANDLER": "apps.transport.api.errors.plain_exception_handler",

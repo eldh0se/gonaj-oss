@@ -32,6 +32,8 @@ class FeedbackReport(models.Model):
         "transport.Stop", null=True, blank=True, on_delete=models.SET_NULL
     )
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default="new")
+    license_version = models.CharField(max_length=32, default="gonaj-inbound-1.0")
+    license_accepted_at = models.DateTimeField(null=True, blank=True)
     public_response = models.TextField(
         blank=True, default="", validators=[MaxLengthValidator(2000)]
     )

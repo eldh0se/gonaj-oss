@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { tileConfig } from "../api/tiles.js";
+import { attributionHtml, tileConfig } from "../api/tiles.js";
 
 const DEFAULT_CENTER = [9.967, 76.28];
 const DEFAULT_ZOOM = 13;
@@ -106,8 +106,11 @@ export default function MapView({
   useEffect(() => {
     const map = L.map(containerRef.current).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
     mapRef.current = map;
+    // Linked OSM credit (FR-005): stays visible in every map state,
+    // including tile failure, because it lives in the map chrome
+    // rather than in the tile images themselves.
     const tiles = L.tileLayer(tileConfig.url, {
-      attribution: tileConfig.attribution,
+      attribution: attributionHtml(tileConfig.attribution),
       maxZoom: 19,
     });
     tiles.on("tileerror", () => setTilesFailed(true));

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Route, Routes, useNavigate, useParams } from "react-router-dom";
+import { Link, Route, Routes, useNavigate, useParams } from "react-router-dom";
 import AboutPage from "./components/AboutPage.jsx";
 import SiteHeader from "./components/SiteHeader.jsx";
 import StatusPage from "./components/StatusPage.jsx";
@@ -430,6 +430,13 @@ export function MapPage({ onReportIssue }) {
       </div>
 
       <footer className="gonaj-version" data-testid="app-version">
+        <nav aria-label="Legal">
+          <Link to="/about#code-license">Code license</Link>
+          {" · "}
+          <Link to="/about#data-licenses">Data licenses</Link>
+          {" · "}
+          <Link to="/about#brand">Brand</Link>
+        </nav>{" "}
         {appVersionLabel()}
       </footer>
 

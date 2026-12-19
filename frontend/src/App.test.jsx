@@ -273,7 +273,7 @@ describe("App map page", () => {
         <App />
       </MemoryRouter>
     );
-    expect((await first.findByTestId("app-version")).textContent).toBe(
+    expect((await first.findByTestId("app-version")).textContent).toContain(
       "v0.1.0+abcdef1 · built 2026-11-04T02:00:00Z"
     );
     expect(first.container.querySelector("footer.gonaj-version")).toBeTruthy();
@@ -286,7 +286,7 @@ describe("App map page", () => {
         <App />
       </MemoryRouter>
     );
-    expect((await second.findByTestId("app-version")).textContent).toBe("v0.1.0");
+    expect((await second.findByTestId("app-version")).textContent).toContain("v0.1.0");
     second.unmount();
     vi.unstubAllGlobals();
   });
@@ -682,6 +682,20 @@ describe("About page", () => {
     );
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toContain("noopener");
+    vi.unstubAllGlobals();
+  });
+
+  it("links code, data, and brand explanations from the footer", async () => {
+    stubFetch();
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
+    );
+    const footer = await screen.findByTestId("app-version");
+    expect(footer.querySelector('a[href="/about#code-license"]')).toBeTruthy();
+    expect(footer.querySelector('a[href="/about#data-licenses"]')).toBeTruthy();
+    expect(footer.querySelector('a[href="/about#brand"]')).toBeTruthy();
     vi.unstubAllGlobals();
   });
 

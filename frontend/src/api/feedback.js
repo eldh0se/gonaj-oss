@@ -8,7 +8,15 @@ import { debugLog } from "./debug.js";
 const API_BASE = "/api/v1";
 
 export async function postFeedback(
-  { category, message, routeId, stopId, journey } = {},
+  {
+    category,
+    message,
+    routeId,
+    stopId,
+    journey,
+    licenseAccepted,
+    licenseVersion,
+  } = {},
   { signal } = {}
 ) {
   const started = Date.now();
@@ -16,6 +24,10 @@ export async function postFeedback(
   if (routeId !== undefined && routeId !== null) body.route_id = routeId;
   if (stopId !== undefined && stopId !== null) body.stop_id = stopId;
   if (journey) body.journey = journey;
+  // Reuse-grant acceptance only: no identity, no tracking.
+  if (licenseAccepted !== undefined) body.license_accepted = licenseAccepted;
+  if (licenseVersion !== undefined && licenseVersion !== null)
+    body.license_version = licenseVersion;
   let response;
   try {
     response = await fetch(`${API_BASE}/feedback/`, {

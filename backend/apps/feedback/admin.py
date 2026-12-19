@@ -42,6 +42,8 @@ class FeedbackReportAdmin(admin.ModelAdmin):
         "route",
         "stop",
         "status",
+        "license_version",
+        "license_accepted_at",
         "public_response",
         "private_note",
         "created_at",
@@ -53,6 +55,7 @@ class FeedbackReportAdmin(admin.ModelAdmin):
         "route",
         "stop",
         "status",
+        "license_version",
         "created_at",
     )
     list_filter = ("status", "category")
@@ -63,6 +66,8 @@ class FeedbackReportAdmin(admin.ModelAdmin):
         "message",
         "route",
         "stop",
+        "license_version",
+        "license_accepted_at",
         "created_at",
         "updated_at",
     )

@@ -36,6 +36,7 @@ describe("ReportDialog", () => {
     fireEvent.change(screen.getByLabelText(/message/i), {
       target: { value: "Wrong terminus." },
     });
+    fireEvent.click(screen.getByLabelText(/i agree to share/i));
     fireEvent.click(screen.getByRole("button", { name: /send report/i }));
     expect(await screen.findByTestId("feedback-receipt")).toBeTruthy();
     expect(screen.getByText(/FB-ABC12345/)).toBeTruthy();
@@ -73,6 +74,7 @@ describe("ReportDialog", () => {
     fireEvent.change(screen.getByLabelText(/message/i), {
       target: { value: "General remark." },
     });
+    fireEvent.click(screen.getByLabelText(/i agree to share/i));
     fireEvent.click(screen.getByRole("button", { name: /send report/i }));
     expect(await screen.findByTestId("feedback-receipt")).toBeTruthy();
     expect(screen.getByText(/FB-GENERAL01/)).toBeTruthy();
@@ -109,6 +111,7 @@ describe("ReportDialog", () => {
     fireEvent.change(screen.getByLabelText(/message/i), {
       target: { value: "No longer applies." },
     });
+    fireEvent.click(screen.getByLabelText(/i agree to share/i));
     fireEvent.click(screen.getByRole("button", { name: /send report/i }));
     expect(await screen.findByTestId("feedback-receipt")).toBeTruthy();
     expect(posts).toHaveLength(1);
@@ -123,6 +126,7 @@ describe("ReportDialog", () => {
     }));
     vi.stubGlobal("fetch", fetch);
     renderDialog(<ReportDialog open context={{}} onClose={() => {}} />);
+    fireEvent.click(screen.getByLabelText(/i agree to share/i));
     fireEvent.click(screen.getByRole("button", { name: /send report/i }));
     expect(screen.getByRole("alert").textContent).toMatch(/category/i);
     expect(fetch).not.toHaveBeenCalled();
@@ -155,6 +159,7 @@ describe("ReportDialog", () => {
     fireEvent.change(screen.getByLabelText(/message/i), {
       target: { value: "Stop sign gone." },
     });
+    fireEvent.click(screen.getByLabelText(/i agree to share/i));
     fireEvent.click(screen.getByRole("button", { name: /send report/i }));
     expect(await screen.findByText("Please write a message.")).toBeTruthy();
     // Draft preserved after the failure.
@@ -183,6 +188,7 @@ describe("ReportDialog", () => {
     fireEvent.change(screen.getByLabelText(/message/i), {
       target: { value: "Busy test." },
     });
+    fireEvent.click(screen.getByLabelText(/i agree to share/i));
     fireEvent.click(screen.getByRole("button", { name: /send report/i }));
     expect(await screen.findByText(/too many requests/i)).toBeTruthy();
     expect(screen.getByLabelText(/message/i).value).toBe("Busy test.");
@@ -211,6 +217,7 @@ describe("ReportDialog", () => {
     fireEvent.change(screen.getByLabelText(/message/i), {
       target: { value: "Double tap." },
     });
+    fireEvent.click(screen.getByLabelText(/i agree to share/i));
     const send = screen.getByRole("button", { name: /send report/i });
     fireEvent.click(send);
     fireEvent.click(send);
@@ -272,6 +279,7 @@ describe("ReportDialog", () => {
     fireEvent.change(screen.getByLabelText(/message/i), {
       target: { value: "Guard test." },
     });
+    fireEvent.click(screen.getByLabelText(/i agree to share/i));
     fireEvent.click(screen.getByRole("button", { name: /send report/i }));
     await vi.waitFor(() => {
       expect(screen.getByRole("button", { name: /sending/i })).toBeTruthy();
@@ -284,5 +292,67 @@ describe("ReportDialog", () => {
     // Idle backdrop closes.
     fireEvent.click(screen.getByTestId("feedback-scrim"));
     expect(onClosePending).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ReportDialog reuse consent", () => {
+  function renderOpen() {
+    const fetch = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ reference: "FB-CONSENT01", receipt: "received" }),
+    }));
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  }
+
+  it("blocks submit until the reuse agreement is ticked", async () => {
+    const fetch = renderOpen();
+    renderDialog(<ReportDialog open context={{}} onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText(/category/i), {
+      target: { value: "incorrect" },
+    });
+    fireEvent.change(screen.getByLabelText(/message/i), {
+      target: { value: "Wrong terminus." },
+    });
+    // Unticked: the send action stays disabled so nothing is stored.
+    expect(screen.getByRole("button", { name: /send report/i }).disabled).toBe(
+      true
+    );
+    expect(fetch).not.toHaveBeenCalled();
+    // The notice itself is readable before acceptance.
+    expect(screen.getByText(/public domain/i)).toBeTruthy();
+    // Ticked: the action enables and the report goes through.
+    fireEvent.click(screen.getByLabelText(/i agree to share/i));
+    expect(
+      screen.getByRole("button", { name: /send report/i }).disabled
+    ).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /send report/i }));
+    expect(await screen.findByTestId("feedback-receipt")).toBeTruthy();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes the license version with an accepted report", async () => {
+    const posts = [];
+    const fetch = vi.fn(async (url, init) => {
+      posts.push(JSON.parse(init.body));
+      return {
+        ok: true,
+        json: async () => ({ reference: "FB-CONSENT02", receipt: "ok" }),
+      };
+    });
+    vi.stubGlobal("fetch", fetch);
+    renderDialog(<ReportDialog open context={{}} onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText(/category/i), {
+      target: { value: "missing" },
+    });
+    fireEvent.change(screen.getByLabelText(/message/i), {
+      target: { value: "No stop here." },
+    });
+    fireEvent.click(screen.getByLabelText(/i agree to share/i));
+    fireEvent.click(screen.getByRole("button", { name: /send report/i }));
+    expect(await screen.findByTestId("feedback-receipt")).toBeTruthy();
+    expect(posts).toHaveLength(1);
+    expect(posts[0].license_accepted).toBe(true);
+    expect(posts[0].license_version).toBe("gonaj-inbound-1.0");
   });
 });

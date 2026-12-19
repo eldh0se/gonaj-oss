@@ -22,6 +22,7 @@ class FeedbackContractTests(ApiTestCase):
         response = self.post({
             "category": "incorrect",
             "message": "This route skips Kaloor in the evening.",
+            "license_accepted": True,
             "route_id": self.route.id,
             "stop_id": self.stop.id,
             "journey": {
@@ -42,7 +43,11 @@ class FeedbackContractTests(ApiTestCase):
         self.assertIn("Asked: How do I get there?", report.message)
 
     def test_general_report_without_context(self):
-        response = self.post({"category": "missing", "message": "No stop named here."})
+        response = self.post({
+            "category": "missing",
+            "message": "No stop named here.",
+            "license_accepted": True,
+        })
         self.assertEqual(response.status_code, 201)
         report = FeedbackReport.objects.get(reference=response.data["reference"])
         self.assertIsNone(report.route_id)

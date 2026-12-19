@@ -77,6 +77,9 @@ export default function StatusPage({ onReportIssue = () => {} }) {
 
         {state.kind === "result" && (
           <section aria-label="Feedback status result">
+            <p>
+              Reports are staged for human review and are not verified yet.
+            </p>
             <dl className="gonaj-status-result">
               <dt>Reference</dt>
               <dd>{state.data.reference}</dd>
