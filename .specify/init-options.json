@@ -1,10 +1,10 @@
 {
-  "ai": "muse",
+  "ai": "copilot",
   "ai_skills": true,
   "allow_symlinks": false,
   "feature_numbering": "timestamp",
   "here": false,
-  "integration": "muse",
+  "integration": "copilot",
   "script": "sh",
-  "speckit_version": "1.2.4"
+  "speckit_version": "1.5.1"
 }
