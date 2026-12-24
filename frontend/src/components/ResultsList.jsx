@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import RouteRow from "./RouteRow.jsx";
 import SearchBox from "./SearchBox.jsx";
 
 export function routeLabel(route) {
@@ -165,25 +166,14 @@ export default function ResultsList({
           {state === "ok" && routeList.items.length > 0 ? (
             <>
               <h2>Routes</h2>
-              <ul>
+              <ul className="gonaj-route-list">
                 {routeList.items.map((route) => (
-                  <li key={route.id}>
-                    <button type="button" onClick={() => onSelectRoute?.(route.id)}>
-                      <span className="gonaj-route-name">{routeLabel(route)}</span>
-                      {(route.operator || route.origin || route.destination) && (
-                        <span className="gonaj-route-meta">
-                          {[
-                            route.operator,
-                            [route.origin, route.destination]
-                              .filter(Boolean)
-                              .join(" → "),
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                      )}
-                    </button>
-                  </li>
+                  <RouteRow
+                    key={route.id}
+                    route={route}
+                    label={routeLabel(route)}
+                    onSelectRoute={onSelectRoute}
+                  />
                 ))}
               </ul>
               <Pager kind="routes" list={routeList} onPage={onRoutePage} />
