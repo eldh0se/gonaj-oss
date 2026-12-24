@@ -7,6 +7,7 @@ import MapView from "./components/MapView.jsx";
 import ReportDialog from "./components/ReportDialog.jsx";
 import ResultsList from "./components/ResultsList.jsx";
 import RouteOverlay from "./components/RouteOverlay.jsx";
+import RouteRow from "./components/RouteRow.jsx";
 import JourneyPanel from "./components/JourneyPanel.jsx";
 import {
   getRoute,
@@ -480,13 +481,14 @@ export function MapPage({ onReportIssue }) {
                 {(stopCard.detail.serving_routes ?? []).length === 0 ? (
                   <p>No routes serve this stop.</p>
                 ) : (
-                  <ul>
-                    {(stopCard.detail.serving_routes ?? []).map((r) => (
-                      <li key={r.id}>
-                        <button type="button" onClick={() => handleSelectRoute(r.id)}>
-                          {r.name ?? `Route ${r.id}`}
-                        </button>
-                      </li>
+                  <ul className="gonaj-route-list">
+                    {stopCard.detail.serving_routes.map((route) => (
+                      <RouteRow
+                        key={route.id}
+                        route={route}
+                        label={route.name ?? `Route ${route.id}`}
+                        onSelectRoute={handleSelectRoute}
+                      />
                     ))}
                   </ul>
                 )}

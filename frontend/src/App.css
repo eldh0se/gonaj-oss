@@ -227,17 +227,20 @@
   margin: 0 0 0.4rem;
 }
 
-.gonaj-results-list ul {
+.gonaj-results-list ul,
+.gonaj-route-list {
   list-style: none;
   margin: 0 0 1rem;
   padding: 0;
 }
 
-.gonaj-results-list li {
+.gonaj-results-list li,
+.gonaj-route-list > li {
   margin: 0 0 0.4rem;
 }
 
-.gonaj-results-list li button {
+.gonaj-results-list li button,
+.gonaj-route-list > li > button {
   display: block;
   width: 100%;
   text-align: left;
@@ -251,7 +254,8 @@
   cursor: pointer;
 }
 
-.gonaj-results-list li button:hover {
+.gonaj-results-list li button:hover,
+.gonaj-route-list > li > button:hover {
   background: var(--gonaj-sage);
 }
 
@@ -333,22 +337,6 @@
   font-size: 13px;
   font-weight: 600;
   margin: 0.75rem 0 0.25rem;
-}
-
-.gonaj-overlay ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.gonaj-overlay ul button {
-  font: inherit;
-  color: var(--gonaj-green-dark);
-  background: none;
-  border: none;
-  padding: 0.15rem 0;
-  cursor: pointer;
-  text-decoration: underline;
 }
 
 .gonaj-overlay {
@@ -506,7 +494,7 @@
   border-radius: 4px;
 }
 
-.gonaj-overlay li {
+.gonaj-overlay ol li {
   padding: 0.15rem 0;
 }
 

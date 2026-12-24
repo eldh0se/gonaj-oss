@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { useEffect } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -473,10 +473,62 @@ describe("App map page", () => {
     );
     fireEvent.click(await screen.findByRole("tab", { name: "Stops" }));
     fireEvent.click(await screen.findByRole("button", { name: "Kaloor" }));
-    expect(await screen.findByLabelText("Selected stop")).toBeTruthy();
+    const stopCard = await screen.findByRole("region", { name: "Selected stop" });
+    expect(await within(stopCard).findByText("No routes serve this stop.")).toBeTruthy();
     expect(mapProbe.props.center).toMatchObject({ lat: 9.99, lon: 76.28 });
     expect(mapProbe.props.markers).toEqual(areaStops);
     vi.unstubAllGlobals();
+  });
+
+  it("uses the Routes tab row design for serving routes opened from a map marker", async () => {
+    const stop = { id: 11, name: "Kaloor", lat: 9.99, lon: 76.28 };
+    const route = {
+      id: 7,
+      name: "R7",
+      operator: "City Bus",
+      origin: "Kaloor",
+      destination: "Fort Kochi",
+    };
+    vi.stubGlobal("fetch", vi.fn(async (url) => {
+      const target = String(url);
+      let payload;
+      if (target.includes("/api/v1/stops/11/")) {
+        payload = {
+          ...stop,
+          serving_routes: [{ id: route.id, name: route.name }, { id: 8, name: null }],
+        };
+      } else if (target.includes("/api/v1/routes/7/")) {
+        payload = { ...route, stops: [] };
+      } else {
+        const results = target.includes("/api/v1/routes/") ? [route] : [stop];
+        payload = { results, count: 1, total_pages: 1, current_page: 1 };
+      }
+      return { ok: true, json: async () => payload };
+    }));
+    mapProbe.props = null;
+    render(
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: "Routes" }));
+    const mainRow = await within(screen.getByRole("region", { name: "Matching routes" }))
+      .findByRole("button", { name: "R7 City Bus · Kaloor → Fort Kochi" });
+    await waitFor(() => expect(mapProbe.props.markers).toEqual([stop]));
+    act(() => mapProbe.props.onSelectStop(mapProbe.props.markers[0]));
+
+    const stopCard = within(await screen.findByRole("region", { name: "Selected stop" }));
+    const servingRow = await stopCard.findByRole("button", { name: "R7", exact: true });
+    for (const row of [mainRow, servingRow]) {
+      expect(row.closest("ul").classList.contains("gonaj-route-list")).toBe(true);
+      expect(row.querySelector(".gonaj-route-name").textContent).toBe("R7");
+    }
+    expect(servingRow.querySelector(".gonaj-route-meta")).toBeNull();
+    expect(stopCard.getByRole("button", { name: "Route 8" })).toBeTruthy();
+
+    fireEvent.click(servingRow);
+    const routeDetail = within(await screen.findByRole("region", { name: "Route detail" }));
+    expect(await routeDetail.findByRole("heading", { name: "R7" })).toBeTruthy();
   });
 
   it("keeps old stops visible during slow pan/zoom reload (FB-G05C54ZI)", async () => {
